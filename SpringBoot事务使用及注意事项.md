@@ -433,7 +433,7 @@ bingo~，刷新了user表的数据，小明的age还是11，说明我们的@Tran
 
 > 在Spring事务中，从数据库查询某条数据，返回这条数据的java对象，这个java对象的A成员变量的值为a,然后修改这个java对象的A成员变量的值为b，但是修改完之后，不将修改后的结果更新到数据库中。然后在同一个事务中，再次查询这条数据，返回的这条数据的java对象的A成员变量的值居然是之前修改后的值b。具体测试代码如下：
 
-#### 2.3.1.1场景再现
+#### 2.3.1.1.场景再现
 
 1. 在上文中提到的TransactionController增加一个接口testTransactionModifyDto
 
@@ -596,3 +596,61 @@ Debug到PerpatualCache类的putObject方法时，我们查看到方法的调用�
 ![image-20200721084520127](https://user-gold-cdn.xitu.io/2020/7/21/1737051d0a837f8d?w=1530&h=957&f=png&s=174323)
 
 其实这个debug过程中还有很多东西可以讲，比如PrepetualCache是属于Mybatis框架的东西，但是，当属于Spring框架的事务结束之后，却会去调用Mybatis框架的PrepetualCache的clear方法，这里让Spring框架的代码调用Mybatis框架的代码是如何实现的呢？（针对这个问题我特意debug了下，发现是通过Mybatis的SqlSessionUtils和Spring的TransactionSynchronizationManager、TransactionSynchronizationUtils实现的，具体的过程要写成文字表达出来有点繁琐吃力。大伙儿有兴趣可以debug下看看，可以发现Spring的事务为了能让其他持久层框架整合进来，是提供一个接口TransactionSynchronization，第三方的持久层框架实现这个接口，并将自己的实现注册到Spring的TransactionSynchronizationManager中的synchronizations里面，这样Spring就可以通过第三方的持久层框架来处理事务里。类似的做法，只要留心注意，就不难发现很多项目软件都会采用。通过提供接口的方式，来将各种情况下的实现和框架代码解耦，然后根据实际的需要，往框架中注册相应的实现，这个编码的技巧（思想）我们可以多多体会，对于帮忙我们构建健壮、高可维护的项目是很有帮助的。）
+
+#### 2.3.2.3.处理方式
+
+如果想避免mybatis的localCache带来的影响，让同一个SqlSession中sql（statment）的执行结果不被localCache缓存，可以将mybatis的localCacheScope设置为STATEMENT,详见[myatbis官方文档](https://mybatis.org/mybatis-3/configuration.html#settings)：
+
+> | Setting         | Description                                                  | Valid Values         | Default |
+> | --------------- | ------------------------------------------------------------ | -------------------- | ------- |
+> | localCacheScope | MyBatis uses local cache to prevent circular references and speed up repeated nested queries. By default (SESSION) all queries executed during a session are cached. If localCacheScope=STATEMENT local session will be used just for statement execution, no data will be shared between two different calls to the same SqlSession. | SESSION \| STATEMENT | SESSION |
+
+具体配置如下（这里使用的是Springboot配置文件的方式配置mybatis的配置，大伙儿也可以用Java代码的方式来配置）：
+
+```
+mybatis:
+  configuration:
+    local-cache-scope: statement
+```
+
+亲测这样子设置了之后，localCache就不生效了。
+
+如果各位不想将mybatis的localCache的作用域设置成statement，又想避免本文中2.3.1.1章节所描述的场景，则可以使用对象深拷贝的方式，具体代码如下：
+
+```java
+@Transactional
+public User testTransactionModifyDto() {
+    User user = userMapper.selectByPrimaryKey(4L);
+
+    System.out.println("在事务中，从DB查询id为4的用户，然后打印他的age : " + user.getAge());
+        /**
+         * 使用对象字节流的方式进行对象的深拷贝，
+         * 具体实现的代码不用自己写，网上很多开源的工具包可以拿来直接用，
+         * 我这里用的ObjectUtil是来自是hutool这个工具包，官网地址：https://www.hutool.cn/
+         *
+         * ObjectUtil.cloneByStream具体的源码很简单，实际上就是对ObjectOutputStream和ObjectIputStream的使用
+         *
+         * 需要注意的一点是用字节流的方式进行深拷贝的话，被拷贝的对象必须实现了Serializable接口，
+         * 否则无法进行序列化、反序列化，拷贝会失败。
+         */
+    user = ObjectUtil.cloneByStream(user);
+
+    user.setAge((short) 80);
+    System.out.println("在事务中，将id为4的用户的age设置为80, 不执行update命令将其更新到数据库中。");
+    
+    user = userMapper.selectByPrimaryKey(4L);
+    System.out.println("在事务中，从DB查询id为4的用户，然后再打印他的age  : " + user.getAge());
+
+    return user;
+}
+```
+
+修改后打印的结果为：
+
+```
+在事务中，从DB查询id为4的用户，然后打印他的age : 13
+在事务中，将id为4的用户的age设置为80, 不执行update命令将其更新到数据库中。
+在事务中，从DB查询id为4的用户，然后再打印他的age  : 13
+在事务外，从DB查询id为4的用户，然后打印他的age  : 13
+```
+

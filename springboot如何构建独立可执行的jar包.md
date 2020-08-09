@@ -10,7 +10,7 @@
 
 演示说明用的项目，就三个文件
 
-<img src="https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200807205001724.png" alt="image-20200807205001724"  />
+<img src="https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/springboot%E5%A6%82%E4%BD%95%E6%9E%84%E5%BB%BA%E7%8B%AC%E7%AB%8B%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84jar%E5%8C%85/image-20200807205001724.png" alt="image-20200807205001724"  />
 
 pom文件👇
 
@@ -120,15 +120,15 @@ public class Test {
 
 用 mvn package将上述项目打包成jar包，查看jar包内的结构：
 
-![image-20200807205611468](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200807205611468.png)
+![image-20200807205611468](D:\开发工具\Typora\local_user_images\image-20200807205611468.png)
 
 META-INF下的MANIFEST文件的配置如下👇（jar文件中MANIFEST文件的作用以及配置，请查看oracle的文档[JAR File Specification](https://docs.oracle.com/javase/8/docs/technotes/guides/jar/jar.html#JAR_Manifest）
 
-![image-20200807205658337](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200807205658337.png)
+![image-20200807205658337](D:\开发工具\Typora\local_user_images\image-20200807205658337.png)
 
 jar包的入口是Test类的main方法，我们使用java -jar 命令来启动我们项目：
 
-![image-20200809115405121](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809115405121.png)
+![image-20200809115405121](D:\开发工具\Typora\local_user_images\image-20200809115405121.png)
 
 woops，提示找不到com.alibaba.fastjson.JSONObject。奇怪了，命名已经将fastjson的依赖jar包，放入到我们项目的jar包中了，为什么执行的时候，还是找不到fastjson中的类呢？java -jar 命令的执行机制是如何的呢？
 
@@ -208,11 +208,11 @@ OK，这下我们知道了，java -jar命令并不会去让JVM的ClassLoader加�
 
 执行mvn clean package命令打包我们的项目，打包后的项目如下，你看，我们项目唯一依赖的fastjson jar包，已经被解压，所有的class文件都在我们项目的jar包内：
 
-![image-20200809124026397](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809124026397.png)
+![image-20200809124026397](D:\开发工具\Typora\local_user_images\image-20200809124026397.png)
 
 使用java -jar 命令来启动我们的项目，bingo，成功执行，不会报依赖jar包的类找不到了，JVM已经将我们jar包内的所有class文件都交给AppClassLoader来加载了：
 
-![image-20200809124205101](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809124205101.png)
+![image-20200809124205101](D:\开发工具\Typora\local_user_images\image-20200809124205101.png)
 
 不过，将第三方依赖包的所有class文件都解压到项目的jar包内，会有3个问题：
 
@@ -230,7 +230,7 @@ OK，这下我们知道了，java -jar命令并不会去让JVM的ClassLoader加�
 
 可以先查看下Springboot官网中的这篇文档[Creating an Executable Jar](https://docs.spring.io/spring-boot/docs/2.2.5.RELEASE/reference/html/getting-started.html#getting-started-first-application-executable-jar)：
 
-![image-20200809134129554](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809134129554.png)
+![image-20200809134129554](D:\开发工具\Typora\local_user_images\image-20200809134129554.png)
 
 大致意思如下：
 
@@ -297,7 +297,7 @@ wow，只要使用spring-boot-maven-plugin的这个插件就能解决我们的�
 
 查看上一小节中用spring-boot-maven-plugin插件打包出来的项目jar的结构：
 
-![image-20200809140950617](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809140950617.png)
+![image-20200809140950617](D:\开发工具\Typora\local_user_images\image-20200809140950617.png)
 
 spring-boot-maven-plugin将jar包内的文件总共分为三部分：
 
@@ -325,7 +325,7 @@ Main-Class: org.springframework.boot.loader.JarLauncher
 
 1. Spring-Boot-Classpath-Index：一个索引文件，记录了项目所有的依赖jar包：
 
-   ![image-20200809142205599](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809142205599.png)
+   ![image-20200809142205599](D:\开发工具\Typora\local_user_images\image-20200809142205599.png)
 
 2. Spring-Boot-Classes：项目代码编译后的class文件所在的目录
 
@@ -349,7 +349,7 @@ Main-Class: org.springframework.boot.loader.JarLauncher
 
 然后在IDE中打开spring-boot-loader中的JarLauncher类源码：
 
-![image-20200809143256878](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809143256878.png)
+![image-20200809143256878](D:\开发工具\Typora\local_user_images\image-20200809143256878.png)
 
 接下来我们就可以从JarLauncher的main方法开始debug，来一探究竟了，看看Springboot是如何加载第三方依赖jar包的。
 
@@ -380,7 +380,7 @@ Main-Class: org.springframework.boot.loader.JarLauncher
 
 4. debug知名的开源项目的时候，最好储备些“设计模式”的知识。因为这些知名开源库的代码，肯定是符合“6大这几原则”，各种设计模式用的飞起。比如说mybatis的一级缓存机制（BaseExecutor（三个实现类SimpleExecutor，ReuseExecutor，BatchExecutor）），就用了装饰者模式，它的二级缓存机制CachingExecutor用了责任链模式：
 
-   ![image-20200809153825364](https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/image-20200809153825364.png)
+   ![image-20200809153825364](D:\开发工具\Typora\local_user_images\image-20200809153825364.png)
 
    所以了解些设计模式，对于我们debug开源项目是很有帮助的，能让我们快速明白要debug的代码的逻辑结构。
 

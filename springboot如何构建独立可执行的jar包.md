@@ -230,7 +230,7 @@ OK，这下我们知道了，java -jar命令并不会去让JVM的ClassLoader加�
 
 可以先查看下Springboot官网中的这篇文档[Creating an Executable Jar](https://docs.spring.io/spring-boot/docs/2.2.5.RELEASE/reference/html/getting-started.html#getting-started-first-application-executable-jar)：
 
-![image-20200809134129554](D:\开发工具\Typora\local_user_images\image-20200809134129554.png)
+https://gitee.com/ambitionHuang/my-article-images/raw/master/spring/springboot%E5%A6%82%E4%BD%95%E6%9E%84%E5%BB%BA%E7%8B%AC%E7%AB%8B%E5%8F%AF%E6%89%A7%E8%A1%8C%E7%9A%84jar%E5%8C%85/image-20200809134129554.png)
 
 大致意思如下：
 

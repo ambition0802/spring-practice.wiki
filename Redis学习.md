@@ -327,7 +327,7 @@ Redis基于Reactor模式开发了自己的网络事件处理器，也被称为�
 
 文件事件处理器的模型大致如下：
 
-![image-20200825171912750](D:\开发工具\Typora\local_user_images\image-20200825171912750.png)
+![image-20200825171912750](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200825171912750.png)
 
 其中“I/0多路复用程序”处理套接字操作是单线程的（有一个队列按照fifo的规则顺序处理socket操作，单线程无并发，当前的文件时间处理并响应返回了，再处理下一个socket操作）。
 
@@ -337,7 +337,7 @@ Redis通过一个无序队列来保存时间时间，这里的无序并不是说
 
 ### 2.7.3.事件处理角度下的服务器运行流程
 
-![image-20200825172451182](D:\开发工具\Typora\local_user_images\image-20200825172451182.png)
+![image-20200825172451182](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200825172451182.png)
 
 ### 2.7.4.Reactor模型
 
@@ -443,7 +443,7 @@ Raft算法和Paxos算法一样都是关于“分布式一致性”的算法。�
 3. 第2步中sentinel获取了master的slave的信息，sentinel在自己的实例中为slave创建数据结构，然后和slave之间建立两个连接，命令连接和订阅连接（订阅slave的sentinel专用频道），并定期（每隔10s）向slave发送info命令，获取slave相关信息以及slave对应的master信息，将slave的数据保存更新到自己的实例中。
 4. sentinel和任意master和slave建立起命令连接和订阅连接之后，会通过订阅连接订阅sentinel专用的频道，同时定期（每隔2s）通过命令连接，向master或者slave的sentinel频道，广播当前sentinel的信息（包括sentinel的基本信息以及它的master的信息）。这样通过sentinel频道，每个sentinel就能知道集群中的其他sentinel的信息了，并且会将其他sentinel的信息保存到自己的实例中。同时sentinel在知道其他sentinel的信息之后，还会和它们建立长连接（sentinel之间建立连接之后，服务之后的redis准备集群的故障检测（检查redis实例<b>客观</b>下线状态），leader选举，故障转移（这一套使用已经经过验证的Raft算法））。
 
-![image-20200901171644216](D:\开发工具\Typora\local_user_images\image-20200901171644216.png)
+![image-20200901171644216](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200901171644216.png)
 
 ### 2.11.3.Sentinel执行故障转移的过程
 
@@ -497,7 +497,7 @@ cluster meet <ip> <port>
 
 cluster meet命令的协议也和TCP协议一样要进行三次握手：
 
-![image-20200903194056688](D:\开发工具\Typora\local_user_images\image-20200903194056688.png)
+![image-20200903194056688](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200903194056688.png)
 
 组成集群后，在任意集群中的redis实例上执行 cluster nodes命令，可以查看集群中的节点信息：
 
@@ -527,7 +527,7 @@ clusterNode、clusterLink、clusterState、clusterMsg
 
 16384 （https://www.cnblogs.com/rjzheng/p/11430592.html）,1 char = 1 byte = 8 bit,每个bit是一个slot
 
-![image-20200903204535886](D:\开发工具\Typora\local_user_images\image-20200903204535886.png)
+![image-20200903204535886](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200903204535886.png)
 
 节点数不要过多
 
@@ -699,7 +699,7 @@ bitcount命令是用来查询二进制位数组中值为1的位的个数（数�
 
    算法具体怎么样就不说了，看不懂，贴个代码瞎看看吧，类似的通过巧妙的位运算来计算二进制位数组中值为1的个数的算法还有很多。
 
-   ![image-20200908091056564](D:\开发工具\Typora\local_user_images\image-20200908091056564.png)
+   ![image-20200908091056564](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200908091056564.png)
 
 Redis实现bitcount命令同时使用了上述方法的方法2和方法3。当位数组比较短的时候，使用方法2，快且占用空间小，当位数组比较长的时候，使用方法3，也挺快且不占用额外的内存空间。
 
@@ -803,7 +803,7 @@ Redis 是单线程，主要是指 Redis 的网络 IO 和键值对读写是由一
 
 多线程情况下，有同步问题（保证共享资源的并发访问控制是正确的），处理起来较复杂，且线程和吞吐量并不一定是正相关的。
 
-![image-20200824195321407](D:\开发工具\Typora\local_user_images\image-20200824195321407.png)
+![image-20200824195321407](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200824195321407.png)
 
 ### 3.2.2.为什么Rredis单线程这么快
 
@@ -811,7 +811,7 @@ Redis 是单线程，主要是指 Redis 的网络 IO 和键值对读写是由一
 2. 高效的数据结构，比如Hashtable、Skiplist
 3. 网络IO多路复用（select/epoll）
 
-![image-20200824195925467](D:\开发工具\Typora\local_user_images\image-20200824195925467.png)
+![image-20200824195925467](https://gitee.com/ambitionHuang/my-article-images/raw/master/Redis/image-20200824195925467.png)
 
 ### 3.2.3.Redis潜在的性能问题
 

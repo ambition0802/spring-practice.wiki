@@ -1,0 +1,134 @@
+# java + selenium + browserMob-proxy
+
+[browserMob-proxy(github)](https://github.com/lightbody/browsermob-proxy)
+
+[Selenium Official Doc](https://www.selenium.dev/documentation/en/)
+
+
+
+# Selenium Official Doc Notes
+
+1. 驱动不同的浏览器，需要不同的驱动。
+
+2. 使用不同的浏览器你驱动，需要进行不同方式的配置（1.配置不同的东西。2.配置同一个东西但是方式不一样。）
+
+3. 在使用浏览器驱动前，要将其设置到系统环境变量中。（linux配置环境变量，JAVA的话可以通过System.setProperty来设置系统环境变量）。
+
+4. WebDriver和浏览器之间是异步的（WebDriver指令和浏览器DOM渲染之间的同步），WebDriver可以通过Wait组件等待浏览器完成指定的目标之后再继续执行。Wait组件通过轮询的方式去检查条件是否满足，满足则停止阻塞，可以设置阻塞超时时间。
+
+   Wait组件已经提前定义内置了一些等待条件，JAVA的话见ExpectedConditions这个类。
+
+   等待分为三种类型 ，explicit 、implicit、fluent。
+
+5. 
+
+
+
+# 配置Selenium ChromeWebDriver
+
+[Selenium chrome配置不加载图片](https://www.cnblogs.com/royfans/p/9055975.html)
+
+[selenium设置不加载css、javascript和图片](https://blog.csdn.net/human_soul/article/details/103964538)
+
+# [chrome浏览器的options参数](https://blog.csdn.net/xc_zhou/article/details/82415870)
+
+## [ChromeDriver - WebDriver for Chrome](https://sites.google.com/a/chromium.org/chromedriver/)
+
+[chromeoptions-and-setexperimentaloption-code](https://stackoverflow.com/questions/49465124/chromeoptions-and-setexperimentaloption-code)
+
+[how-to-disable-css-in-python-selenium-using-chromeoptions](https://stackoverflow.com/questions/49031428/how-to-disable-css-in-python-selenium-using-chromeoptions)
+
+[通过pref源码查看chrome可以设置的experiment_options](https://src.chromium.org/viewvc/chrome/trunk/src/chrome/common/pref_names.cc?view=mark)
+
+[chromeOptions和chromePrefs的官方参数](https://blog.csdn.net/weixin_42525191/article/details/108446647)
+
+
+
+每个坐标用一个int来表示。其实还可以再减小下空间复杂度。仔细审题，棋盘上的每个点，其实就两种状态，可以放皇后和不可以放皇后，就0和1两种状态，所以我们可以用一个二进制数来记录棋盘一行上的每个点是否能够放棋子。斜线能否放棋子，其实也只关注斜线在当前行是否能够放棋子，所以，我们也可以只用一个int来存放斜线在某一行上，有哪些点可以放皇后哪些不可以，移动到下一行时，根据斜线的特性，将int值左移或者右移1位，得到的int值的二进制表示，就是当前行每个点能否放皇后的表示了。
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+方案设计
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

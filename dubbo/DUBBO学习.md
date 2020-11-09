@@ -18,6 +18,16 @@ JDK的ServiceLoader的源码比较简单，debug下，然后看看[这篇关于S
 
 [Oracle官方的SPI文档](https://docs.oracle.com/javase/tutorial/sound/SPI-intro.html)
 
+
+
+### 服务导出
+
+Dubbo通过ServiceBean和Spring桥接起来，让Spring容器启动之后，能够将Dubbo的服务暴露出去。
+
+<font color="red">所以Sring容器整个启动的过程也要好好研究下，Spring提供的一些接口比如ApplicationContextWare、BeanPostProcessor等都要熟悉了解，方便我们之后和Spring容器进行一些操作，而且由此也能举一反三知道其他第三方组件和Spring时如何进行整合的</font>
+
+
+
 ### 异步调用
 
 [dubbo异步调用功能](http://dubbo.apache.org/zh-cn/docs/2.7/user/demos/async-call/)

@@ -1,0 +1,23 @@
+# 下载
+
+进入[Zookeeper官网](https://zookeeper.apache.org/releases.html)，下载最新的包：
+
+![image-20201108104806183](C:\Users\黄强\AppData\Roaming\Typora\typora-user-images\image-20201108104806183.png)
+
+# 配置
+
+解压zookeeper的压缩包。
+
+进入zookeeper目录下的 ./conf/,复制一份默认配置文件zoo_sample.cfg并重命名为zoo.cfg。
+
+修改zoo.cfg中的dataDir来指定zookeeper的数据目录。其他配置使用默认的就行，如果有特殊需求，可以自己去修改。
+
+![image-20201108105655615](C:\Users\黄强\AppData\Roaming\Typora\typora-user-images\image-20201108105655615.png)
+
+
+
+# 运行
+
+直接进入zookeeper安装目录下的bin文件夹中运行cmd文件，或者win+r打开windows的cmd，输命令运行。
+
+![image-20201108111549834](C:\Users\黄强\AppData\Roaming\Typora\typora-user-images\image-20201108111549834.png)

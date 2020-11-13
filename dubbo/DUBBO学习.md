@@ -26,6 +26,8 @@ Dubbo通过ServiceBean和Spring桥接起来，让Spring容器启动之后，能�
 
 <font color="red">所以Sring容器整个启动的过程也要好好研究下，Spring提供的一些接口比如ApplicationContextWare、BeanPostProcessor等都要熟悉了解，方便我们之后和Spring容器进行一些操作，而且由此也能举一反三知道其他第三方组件和Spring时如何进行整合的</font>
 
+2020-11-13 09:30 今天早上想搞清楚，Dubbo是怎么通过ServiceBean把Spring容器中的Service代理包装成自己的Dubbo对象。Debug了下源码，发现这个过程涉及了Spring加载Bean过程中的：NamespaceHandler、BeanDefinitionParser、BeanDefinitionDecorator、BeanDefinition、BeanDefinitionRegistry等。总之想搞清楚ServiceBean如何桥接Dubbo和Spring，必须要先搞清楚Spring加载Bean的过程。要搞清Spring加载Bean的过程，不借助文档直接看源码确实不容易，Spring这个量级的项目，Debug起来，太容易晕了。<font color="red">解决方案：找Spring关于加载Bean的文档 或 看视频教程，搞清楚Bean加载的细节，最后搞清楚ServiceBean是如何桥接Dubbo和Spring来的。</font>
+
 
 
 ### 异步调用

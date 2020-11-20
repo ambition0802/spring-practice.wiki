@@ -4,3 +4,11 @@
 
 ![image-20201116161253955](D:\programmer\projects\my-article-images\image-20201116161253955.png)
 
+# 简介
+
+# 参考
+
+[Dubbo SPI](https://dubbo.apache.org/zh/docs/v2.7/dev/source/dubbo-spi/)
+
+[SPI 自适应拓展](https://dubbo.apache.org/zh/docs/v2.7/dev/source/adaptive-extension/)
+

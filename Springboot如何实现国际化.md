@@ -7,3 +7,7 @@ IDEA可以很方便的编辑国际化的文件。[SpringBoot日记——国际�
 
 
 [Spring源码之BeanFactory后置处理器BeanDefinitionRegistryPostProcessor和ImportBeanDefinitionRegistrar](https://blog.csdn.net/qq_36446085/article/details/89923452)
+
+
+
+@Bean的实现方式

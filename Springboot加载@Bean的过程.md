@@ -1,0 +1,7 @@
+@Bean加载过程
+
+
+
+ConfigurationClassPostProcessor.postProcessBeanDefinitionRegistry(BeanDefinitionRegistry registry)
+
+​	ConfigurationClassBeanDefinitionReader.loadBeanDefinitions(configClasses)

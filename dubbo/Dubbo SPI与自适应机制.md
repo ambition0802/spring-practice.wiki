@@ -6,11 +6,9 @@
 
 
 
-# 遇到的问题
+# 0.背景
 
-SPI接口要添加@SPI注解
-
-
+​	这两天在debug Dubbo的源码的时候，发现明明同一个对象，每次调用它的方法的时候居然跳到了不同的实现类中,属实让我晕了好久。最后去Dubbo的官网才发现，这个是Dubbo SPI的自适应机制。Dubbo根据Dubbo URL中的parameter中的指定的key的value，去自动使用对应类型的对象，来处理逻辑（变相的一种策略模式？）。
 
 # 1.简介
 
@@ -29,7 +27,7 @@ SPI接口要添加@SPI注解
 
 下面我们就以Dubbo的ExtensionLoader为入口，来看下Dubbo是如何实现自己的SPI机制。
 
-### 2.1.Dubbo SPI 例子
+## 2.1.Dubbo SPI 例子
 
 ​	先准备一个待实现的接口：
 
@@ -142,7 +140,7 @@ SQLServer
 
 
 
-### 2.2.ExtensionLoader#**getExtensionLoader**分析
+## 2.2.ExtensionLoader#**getExtensionLoader**分析
 
 ExtensionLoader#**getExtensionLoader**的代码很简单，这是一个静态方法，入参是一个指定的接口，返回指定的接口的ExtensionLoader实例。
 
@@ -173,7 +171,7 @@ public static <T> ExtensionLoader<T> getExtensionLoader(Class<T> type) {
 
 
 
-### 2.3.ExtensionLoader#getExtension分析
+## 2.3.ExtensionLoader#getExtension分析
 
 ```java
 public T getExtension(String name) {
@@ -231,7 +229,7 @@ public class Holder<T> {
 
 下面来继续看下ExtensionLoader#getDefaultExtension和ExtensionLoader#createExtension的具体实现。
 
-##### 2.3.1.ExtensionLoader#getDefaultExtension
+### 2.3.1.ExtensionLoader#getDefaultExtension
 
 getDefaultExtension接口时用来获取对应的SPI接口的默认实现。逻辑很简单，先执行getExtensionClasses方法，执行完毕之后，根据cachedDefaultName来返回对应的默认实现，可以看出，应该是在getExtensionClasses方法中会设置cachedDefaultName。
 
@@ -310,7 +308,7 @@ private void cacheDefaultExtensionName() {
 }
 ```
 
-##### 2.3.2.ExtensionLoader#createExtension
+### 2.3.2.ExtensionLoader#createExtension
 
 ```java
     private T createExtension(String name) {
@@ -344,7 +342,7 @@ private void cacheDefaultExtensionName() {
     }
 ```
 
-##### 2.3.3.ExtensionLoader#injectExtension
+### 2.3.3.ExtensionLoader#injectExtension
 
 在分析injectExtension方法前，先说明下ExtensionLoader实例的objectFactory字段（类型为ExtensionFactory），这个字段是Dubbo SPI依赖注入的核心，我们看下这个字段的值是如何创建的：
 
@@ -452,7 +450,7 @@ private T injectExtension(T instance) {
     }
 ```
 
-##### 2.3.4.Dubbo SPI"包装类"与""依赖注入"功能测试
+### 2.3.4.Dubbo SPI"包装类"与""依赖注入"功能测试
 
 ​	上文在分析ExtensionLoader#createExtension的过程中，发现Dubbo的SPI机制在创建实现类实例的时候,会对实现类实例进行依赖注入，依赖注入完毕之后，会用包装类封装实现类，并再对包装类进行依赖注入。现在我们就来测试下这两个功能。
 
@@ -670,9 +668,9 @@ public class DubboSPITest implements ApplicationContextAware {
 
 上面的例子是手动实现自适应机制的方式。如果每一个Dubbo SPI都要手动实现的话，那可太麻烦了。所以Dubbo提供了@Adaptive注解。
 
-##### 3.1.@Adaptive
+## 3.1.@Adaptive
 
-@Adaptive注解可以注解在Dubbo SPI接口的任意一个需要实现自适应机制的方法上，也可以注解在Dubbo SPI接口的实现类上。前者表示，由Dubbo通过字节码技术（javassist）为对应的接口自动生成adaptive实例。后者表示，被注解的实现类的实例为对应Dubbo SPI接口的adaptive实例,具体的自适应逻辑，由用户自己编码实现。
+@Adaptive注解可以注解在Dubbo SPI接口的任意一个需要实现自适应机制的方法上，也可以注解在Dubbo SPI接口的实现类上。前者表示，由Dubbo通过java字节码技术（默认使用javassist）为对应的接口自动生成adaptive实例。后者表示，被注解的实现类的实例为对应Dubbo SPI接口的adaptive实例,具体的自适应逻辑，由用户自己编码实现。
 
 下面是Adaptive注解的代码说明：
 
@@ -701,7 +699,11 @@ public @interface Adaptive {
      * 		如果key1和key2都没有，就以找默认key，默认key的生成规则如下:
      * 			假如Dubbo SPI接口的类名(class的simpleName)叫 ： YyyInvokerWrapper
      *			则默认key的值为: yyy.invoker.wrapper。
-     * 		如果key对应的值最终没有找到，会抛出IllegalStateException
+     *		如果最终这个没有找到目标的key的value，这个时候存在两种情况：
+     *			1.@SPI的value中配置了默认使用的扩展类，直接用默认的扩展类。
+     *			2.@SPI的value没配置，抛出异常IllegalStateException
+     *
+     * 		
      * 也可以不指定value，会默认去找默认key，如果默认key对应的值最终没有找到，也会抛出IllegalStateException
      */
     String[] value() default {};
@@ -709,9 +711,164 @@ public @interface Adaptive {
 }
 ```
 
-##### 3.2.自适应机制例子
+## 3.2.自适应机制例子
 
+先准备代码。
 
+创建一个新的SPI接口 Song
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.SPI;
+
+/**
+ * 歌曲
+ */
+@SPI
+public interface Song {
+
+    /**
+     * 歌词
+     *
+     * @return
+     */
+    String getLyric(URL url);
+
+    default void notAdaptiveMethod() {};
+
+}
+```
+
+再给Song接口创建两个实现类：
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+
+public class HappySong implements Song {
+
+    private static final String LYRIC =
+            "新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好";
+    @Override
+    public String getLyric(URL url) {
+        return LYRIC;
+    }
+}		
+```
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+
+public class SadSong implements Song {
+
+    private static final String LYRIC = "我爱的人，不是我的爱人。";
+
+    @Override
+    public String getLyric(URL url) {
+        return LYRIC;
+    }
+}
+```
+
+创建配置文件”META-INF/services/com.huang.dubboprovider.spi.adaptive.Song“：
+
+```properties
+happy=com.huang.dubboprovider.spi.adaptive.HappySong
+sad=com.huang.dubboprovider.spi.adaptive.SadSong
+```
+
+下面来分别展示下@Adaptive自适应类实现的两种方式，分别是将@Adaptive注解放在SPI接口内部的方法上，由Dubbo帮我们自动生成自适应类。以及将@Adaptive放在我们自己写的SPI接口的实现类上面，我们在编写实现类中实现自SPI接口的方法时，自己在方法内部编写自适应的逻辑。
+
+### 3.2.1.@Adaptive放到SPI接口的方法上
+
+我们在Song接口的getLyric方法上添加@Adaptive注解，@Adaptive的value没有设置，根据规则，value默认为”song“
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.Adaptive;
+import org.apache.dubbo.common.extension.SPI;
+
+/**
+ * 歌曲
+ */
+@SPI
+public interface Song {
+
+    /**
+     * 歌词
+     *
+     * @return
+     */
+    @Adaptive
+    String getLyric(URL url);
+
+    default void notAdaptiveMethod() {};
+
+}
+```
+
+然后我们写一个main方法测试下：
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.ExtensionLoader;
+
+public class SPIAdaptiveTest {
+
+    public static void main(String[] args) {
+
+        final String happySongURL = "http://xxxxxx?song=happy";
+        final String sadSongURL = "http://xxxxxx?song=sad";
+        final String noSongTypeURL = "http://xxxxxx";
+
+        ExtensionLoader<Song> extensionLoader = ExtensionLoader.getExtensionLoader(Song.class);
+        Song adaptiveExtension = extensionLoader.getAdaptiveExtension();
+        System.out.println(happySongURL + " : " + adaptiveExtension.getLyric(URL.valueOf(happySongURL)));
+        System.out.println(sadSongURL + " : " + adaptiveExtension.getLyric(URL.valueOf(sadSongURL)));
+        System.out.println(noSongTypeURL + " : " + adaptiveExtension.getLyric(URL.valueOf(noSongTypeURL)));
+
+    }
+}
+```
+
+执行结果：
+
+```java
+http://xxxxxx?song=happy : 新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好
+
+http://xxxxxx?song=sad : 我爱的人，不是我的爱人。
+
+Exception in thread "main" java.lang.IllegalStateException: Failed to get extension (com.huang.dubboprovider.spi.adaptive.Song) name from url (http://xxxxxx) use keys([song])
+	at com.huang.dubboprovider.spi.adaptive.Song$Adaptive.getLyric(Song$Adaptive.java)
+	at com.huang.dubboprovider.spi.adaptive.SPIAdaptiveTest.main(SPIAdaptiveTest.java:18)
+```
+
+因为"http://xxxxxx"中没有名称为”song“的parameter，所以Dubbo的自适应机制无法找到对应的扩展类，就报错了。为了容错，我们可以给@SPI设置默认的扩展类，我们给Song接口上的@SPI注解的value设置成happy，再来执行下上面的main方法：
+
+```java
+​```
+@SPI("happy")
+public interface Song {
+	......
+}
+```
+
+```
+http://xxxxxx?song=happy : 新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好
+http://xxxxxx?song=sad : 我爱的人，不是我的爱人。
+http://xxxxxx : 新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好
+```
+
+可以看到，当自适应机制无法找到指定的扩展类时，就会使用@SPI注解中给目标接口配置的默认扩展类。
 
 
 

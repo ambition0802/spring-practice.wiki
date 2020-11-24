@@ -2,7 +2,7 @@
 
 比如ServiceConfig.doExportUrlsFor1Protocol中的这一段,protocol因为wrapperInvoker中的URL的protocol的值的不同，而使用不同的Protocol实现类（基于SPI+@Adaptive自适应扩展机制实现）
 
-![image-20201116161253955](D:\programmer\projects\my-article-images\image-20201116161253955.png)
+![image-20201116161253955](https://gitee.com/ambitionHuang/my-article-images/raw/master/dubbo/image-20201116161253955.png)
 
 
 
@@ -91,7 +91,7 @@ public class SQLServerDatabase implements Database {
 
 在项目的resource目录下创建目录META-INF.services，在META-INF.services下创建文件，文件名为Database接口的全限定名：com.huang.dubboprovider.spi.Database，如下图所示：
 
-![image-20201121113405187](D:\programmer\projects\my-article-images\image-20201121113405187.png)
+![image-20201121113405187](https://gitee.com/ambitionHuang/my-article-images/raw/master/dubbo/image-20201121113405187.png)
 
 com.huang.dubboprovider.spi.Database文件内容如下，在文件中我们给Database接口提供了三个实现类：
 
@@ -401,8 +401,6 @@ public class AdaptiveExtensionFactory implements ExtensionFactory {
 }
 
 ```
-
-
 
 下面来分析Dubbo的SPI是如何进行依赖注入的。
 
@@ -869,6 +867,400 @@ http://xxxxxx : 新年好啊,新年好啊。祝贺大家新年好，我们唱歌
 ```
 
 可以看到，当自适应机制无法找到指定的扩展类时，就会使用@SPI注解中给目标接口配置的默认扩展类。
+
+下面我们来看下，如果用自适应类实例执行没有被添加@Apdative的接口方法时，会怎么样：
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.extension.ExtensionLoader;
+
+public class SPIAdaptiveTest {
+
+    public static void main(String[] args) {
+        ExtensionLoader<Song> extensionLoader = ExtensionLoader.getExtensionLoader(Song.class);
+        Song adaptiveExtension = extensionLoader.getAdaptiveExtension();
+        adaptiveExtension.notAdaptiveMethod();
+    }
+}
+```
+
+```java
+Exception in thread "main" java.lang.UnsupportedOperationException: The method public default void com.huang.dubboprovider.spi.adaptive.Song.notAdaptiveMethod() of interface com.huang.dubboprovider.spi.adaptive.Song is not adaptive method!
+	at com.huang.dubboprovider.spi.adaptive.Song$Adaptive.notAdaptiveMethod(Song$Adaptive.java)
+	at com.huang.dubboprovider.spi.adaptive.SPIAdaptiveTest.main(SPIAdaptiveTest.java:16)
+```
+
+直接抛出UnsupportedOperationException，提示Song接口的notAdaptiveMethod方法不是自适应方法。
+
+### 3.2.2.@Adaptive放到SPI接口的实现类上
+
+将Song接口上的getLyric方法上的@Adaptive注解删除。然后创建我们自定义的自适应类，实现Song接口，如下：
+
+```java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.Adaptive;
+import org.apache.dubbo.common.extension.ExtensionLoader;
+import org.apache.dubbo.common.extension.SPI;
+import org.apache.dubbo.common.utils.StringUtils;
+
+@Adaptive
+public class AdaptiveSong implements Song {
+
+    private static final String PARAM_KEY = "song";
+
+    @Override
+    public String getLyric(URL url) {
+
+        if (url == null) {
+            throw new IllegalStateException("URL shouldn't be null");
+        }
+
+        // 先从URL中获取key为“song”的parameter的value
+        String songType = url.getParameter(PARAM_KEY);
+
+        if (StringUtils.isEmpty(songType)) {
+            // 如果url中没有设置song，则去获取Song接口上，在@SPI注解中设置的默认扩展类
+            SPI spi = Song.class.getAnnotation(SPI.class);
+            songType = spi.value();
+        }
+
+        if (StringUtils.isEmpty(songType)) {
+            // 自适应扩展最终没有获取到要使用的扩展类的名字，就抛出异常。
+            throw new IllegalStateException(
+                    String.format("Failed to get extension (%s) name from url (" + url.toString() + ") use keys(%s)",
+                    Song.class.getName(), PARAM_KEY));
+        }
+
+        // 自适应扩展最终获取到要使用的扩展类的名字，通过ExtensionLoader中获取扩展类实例，并执行目标方法。
+        Song extension = ExtensionLoader.getExtensionLoader(Song.class).getExtension(songType);
+
+        return "使用了手动编写的自适应类：" + extension.getLyric(url);
+    }
+}
+
+```
+
+在”META-INF/services/com.huang.dubboprovider.spi.adaptive.Song“配置文件中配置我们刚刚编写的自适应类：
+
+```properties
+happy=com.huang.dubboprovider.spi.adaptive.HappySong
+sad=com.huang.dubboprovider.spi.adaptive.SadSong
+adaptive=com.huang.dubboprovider.spi.adaptive.AdaptiveSong
+```
+
+编写一个main方法，测试下我们手动编码的自适应类:
+
+``` java
+package com.huang.dubboprovider.spi.adaptive;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.ExtensionLoader;
+
+public class SPIAdaptiveTest {
+
+    public static void main(String[] args) {
+        ExtensionLoader<Song> extensionLoader = ExtensionLoader.getExtensionLoader(Song.class);
+        Song adaptiveExtension = extensionLoader.getAdaptiveExtension();
+        System.out.println(adaptiveExtension.getLyric(URL.valueOf("http://xxxxxx?song=sad")));
+        System.out.println(adaptiveExtension.getLyric(URL.valueOf("http://xxxxxx")));
+
+    }
+}
+```
+
+执行结果（因为Song接口上的@SPI注解中指定了默认的扩展类为"happy",所以当在URL中找不到指定的扩展类的时候，就使用默认的扩展类HappySong去执行getLyric方法）:
+
+``` java
+使用了手动编写的自适应类：我爱的人，不是我的爱人。
+使用了手动编写的自适应类：新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好
+```
+
+### 3.2.3.两种@Adaptive配置方式的优先级
+
+如果我们在Song接口的getLyric方法上添加@Adaptive注解，同时配置了自定义的@Adaptive类，那么最终使用自适应机制的时候，使用的时Dubbo为我们动态生成的自适应类还是我们自己手动编写的自适应类？，下面我们来测试下。在上文3.2.2章节的代码基础上，在Song接口的getLyric接口上，重新加上@Adaptive注解，然后执行3.2.2章节中的main方法，输出结果如下：
+
+``` java
+使用了手动编写的自适应类：我爱的人，不是我的爱人。
+使用了手动编写的自适应类：新年好啊,新年好啊。祝贺大家新年好，我们唱歌我们跳舞，祝贺大家新年好
+```
+
+由上可知，当配置了我们手动编写的自适应类，以我们手动编写的自适应类为准。
+
+### 3.2.4.自适应机制如何获取URL
+
+上文3.2.1章节中，我们演示Dubbo使用动态创建的自适应类例子中，Song接口中被@Adaptive注解的getLyric
+
+方法的入参是URL，但是在Dubbo的代码中，@Adaptive方法也是可以加到其他入参不是URL类型的方法上，比如Protocol接口：
+
+``` java
+package org.apache.dubbo.rpc;
+
+import org.apache.dubbo.common.URL;
+import org.apache.dubbo.common.extension.Adaptive;
+import org.apache.dubbo.common.extension.SPI;
+
+/**
+ * Protocol. (API/SPI, Singleton, ThreadSafe)
+ */
+@SPI("dubbo")
+public interface Protocol {
+
+    int getDefaultPort();
+
+    @Adaptive
+    <T> Exporter<T> export(Invoker<T> invoker) throws RpcException;
+
+    @Adaptive
+    <T> Invoker<T> refer(Class<T> type, URL url) throws RpcException;
+
+    void destroy();
+
+}
+```
+
+Protocol的exprot方法上有@Adaptive注解，但是它的入参中是没有URL参数的。那Dubbo给Protocol动态创建自适应类的方法的时候该如何处理呢？可以看下org.apache.dubbo.common.extension.AdaptiveClassCodeGenerator#generateUrlAssignmentIndirectly方法：
+
+```java
+  private String generateUrlAssignmentIndirectly(Method method) {
+        Class<?>[] pts = method.getParameterTypes();
+        
+        // find URL getter method
+        for (int i = 0; i < pts.length; ++i) {
+            for (Method m : pts[i].getMethods()) {
+                String name = m.getName();
+                if ((name.startsWith("get") || name.length() > 3)
+                        && Modifier.isPublic(m.getModifiers())
+                        && !Modifier.isStatic(m.getModifiers())
+                        && m.getParameterTypes().length == 0
+                        && m.getReturnType() == URL.class) {
+                    // 添加了@Adaptive的方法中，只要存在这样的入参：入参对应的类中存在public、非static、get开头、没有入参、返回类型是URL的方法就行。Dubbo会记录这个入参的index，以及从这个入参对象中获取URL的get方法，在动态创建被@Adaptive注解的方法时，直接对入参调用被记录的get方法来获取URL。
+                    return generateGetUrlNullCheck(i, pts[i], name);
+                }
+            }
+        }
+        
+        // getter method not found, throw
+        throw new IllegalStateException("Failed to create adaptive class for interface " + type.getName()
+                        + ": not found url parameter or url attribute in parameters of method " + method.getName());
+
+    }
+```
+
+
+
+## 3.3.ExtensionLoader.getAdaptiveExtension()加载自适应类过程源码分析
+
+ExtensionLoader.getAdaptiveExtension():
+
+```java
+// 获取指定@SPI接口的自适应类
+public T getAdaptiveExtension() {
+    	// 自适应类被创建后会缓存在ExtensionLoader实例的cachedAdaptiveInstance字段中
+        Object instance = cachedAdaptiveInstance.get();
+        if (instance == null) {
+            // 如果自适应类之前尝试创建过且创建失败了，会把失败的信息保存在createAdaptiveInstanceError中
+            if (createAdaptiveInstanceError == null) {
+                // 如果自适应类不存在，且没有曾尝试创建且失败了，则去创建自适应类实例。
+                synchronized (cachedAdaptiveInstance) {
+                    instance = cachedAdaptiveInstance.get();
+                    if (instance == null) {
+                        // 老规矩，为了线程安全，使用double-check，内层check时需持有cachedAdaptiveInstance即Hodler实例的对象锁。
+                        try {
+                            // 创建自适应对象
+                            instance = createAdaptiveExtension();
+                            // 将创建的自适应对象保存到cachedAdaptiveInstance中。
+                            cachedAdaptiveInstance.set(instance);
+                        } catch (Throwable t) {
+                            createAdaptiveInstanceError = t;
+                            throw new IllegalStateException("Failed to create adaptive instance: " + t.toString(), t);
+                        }
+                    }
+                }
+            } else {
+                throw new IllegalStateException("Failed to create adaptive instance: " + createAdaptiveInstanceError.toString(), createAdaptiveInstanceError);
+            }
+        }
+
+        return (T) instance;
+    }
+```
+
+下面来看看创建自适应实例的具体方法 ExtensionLoader#createAdaptiveExtension：
+
+```java
+  private T createAdaptiveExtension() {
+        try {
+            // getAdaptiveExtensionClass()获取自适应类的Class对象，下面分析这个方法。
+            return injectExtension((T) getAdaptiveExtensionClass().newInstance());
+        } catch (Exception e) {
+            throw new IllegalStateException("Can't create adaptive extension " + type + ", cause: " + e.getMessage(), e);
+        }
+    }
+```
+
+ExtensionLoader#getAdaptiveExtensionClass
+
+```java
+	// 获取自适应类的Class对象
+	private Class<?> getAdaptiveExtensionClass() {
+        // getExtensionClasses方法我们在2.3.1章节中已经讲了一部分了，从getExtensionClasses方法到调用loadExtensionClasses，再到调用loadDirectory方法，这个过程之间的逻辑都已经讲了，loadDirectory方法内部的代码还没分析。所以我们接下来分析getExtensionClasses方法的时候，就从loadDirectory方法开始。
+        getExtensionClasses();
+        // cachedAdaptiveClass用来保存被@Adaptive方法注解的类的Class对象，即我们自己手动编码实现的自适应类的Class对象。
+        if (cachedAdaptiveClass != null) {
+            //如果在当前的SPI接口下，我们有手动编码实现自适应类，则使用我们自己编写的自适应类，优先级高于Dubbo帮我们自动生成的自适应类，我们在3.2.3章节中已经验证测试过这个逻辑。
+            return cachedAdaptiveClass;
+        }
+        // 如果在当前的SPI接口下，我们没有手动编码实现自适应类，则由Dubbo通过字节码技术帮我们自动生成自适应类，具体逻辑在createAdaptiveExtensionClass方法内实现。
+        return cachedAdaptiveClass = createAdaptiveExtensionClass();
+	}
+```
+
+ExtensionLoader.loadDirectory:
+
+``` java
+    private void loadDirectory(Map<String, Class<?>> extensionClasses, String dir, String type) {
+        String fileName = dir + type;
+        try {
+            // 保存指定的SPI接口的配置文件，配置文件可能有多个。
+            Enumeration<java.net.URL> urls;
+            // 获取当前的ClassLoader
+            ClassLoader classLoader = findClassLoader();
+            // 加载指定的SPI接口的配置文件
+            if (classLoader != null) {
+                urls = classLoader.getResources(fileName);
+            } else {
+                urls = ClassLoader.getSystemResources(fileName);
+            }
+            if (urls != null) {
+                while (urls.hasMoreElements()) {
+                    java.net.URL resourceURL = urls.nextElement();
+                    // 加载SPI接口的配置文件
+                    loadResource(extensionClasses, classLoader, resourceURL);
+                }
+            }
+        } catch (Throwable t) {
+            logger.error("Exception occurred when loading extension class (interface: " +
+                    type + ", description file: " + fileName + ").", t);
+        }
+    }
+```
+
+ExtensionLoader.loadResource:
+
+``` java
+    private void loadResource(Map<String, Class<?>> extensionClasses, ClassLoader classLoader, java.net.URL resourceURL) {
+        try {
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(resourceURL.openStream(), StandardCharsets.UTF_8))) {
+                String line;
+       			// 一行行的读取指定SPI接口配置文件
+                while ((line = reader.readLine()) != null) {
+                    final int ci = line.indexOf('#');
+                    if (ci >= 0) {
+                        line = line.substring(0, ci);
+                    }
+                    line = line.trim();
+                    if (line.length() > 0) {
+                        try {
+                            String name = null;
+                            int i = line.indexOf('=');
+                            if (i > 0) {
+                                name = line.substring(0, i).trim();
+                                line = line.substring(i + 1).trim();
+                            }
+                            if (line.length() > 0) {
+                                // 每读一行，加载一个配置在SPI配置文件中的扩展类。
+                                loadClass(extensionClasses, resourceURL, Class.forName(line, true, classLoader), name);
+                            }
+                        } catch (Throwable t) {
+                            IllegalStateException e = new IllegalStateException("Failed to load extension class (interface: " + type + ", class line: " + line + ") in " + resourceURL + ", cause: " + t.getMessage(), t);
+                            exceptions.put(line, e);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable t) {
+            logger.error("Exception occurred when loading extension class (interface: " +
+                    type + ", class file: " + resourceURL + ") in " + resourceURL, t);
+        }
+    }
+```
+
+ExtensionLoader#loadClass：
+
+```java
+private void loadClass(Map<String, Class<?>> extensionClasses, java.net.URL resourceURL, Class<?> clazz, String name) throws NoSuchMethodException {
+    // 在SPI配置文件中配置的扩展类必须时class不能是其他类型，你如说enum或者interface
+    if (!type.isAssignableFrom(clazz)) {
+        throw new IllegalStateException("Error occurred when loading extension class (interface: " +
+                type + ", class line: " + clazz.getName() + "), class "
+                + clazz.getName() + " is not subtype of interface.");
+    }
+    
+    if (clazz.isAnnotationPresent(Adaptive.class)) {
+        // 如果当前类被添加了@Adaptive，则保存到ExtensionLoader实例的cachedAdaptiveClass字段上，一个SPI接口下，不能有多个类上面被添加了@Adaptive注解，否则会抛出IllegalStateException异常。
+        cacheAdaptiveClass(clazz);
+    } else if (isWrapperClass(clazz)) {
+        // 如果是包装类，则保存到ExtensionLoader实例的cachedWrapperClasses字段中
+        cacheWrapperClass(clazz);
+    } else {
+        // 检查有没有默认的构造方法，且是public的
+        clazz.getConstructor();
+        // 设置扩展类的名字
+        if (StringUtils.isEmpty(name)) {
+            // 加入SPI配置文件中扩展类的名字为空，就去对应的Class上面的@Extension中去找
+            name = findAnnotationName(clazz);
+            if (name.length() == 0) {
+                // 扩展类的名字不能为空
+                throw new IllegalStateException("No such extension name for the class " + clazz.getName() + " in the config " + resourceURL);
+            }
+        }
+
+        String[] names = NAME_SEPARATOR.split(name);
+        if (ArrayUtils.isNotEmpty(names)) {
+            // 如果扩展类上面有@Activate注解，就将其保存到ExtensionLoader的cachedActivates字段中
+            cacheActivateClass(clazz, names[0]);
+            for (String n : names) {
+                // 将每个扩展类，和他的名字保存到ExtensionLoader的cachedNames中，如果这个扩展类有多个名字，只保存第一个，详见cacheName方法。
+                cacheName(clazz, n);
+                // 将解析到的扩展类放入extensionClasses，最后extensionClasses会在getExtensionClasses()方法中被设置到ExtensionLoader实例的cachedClasses字段中，注意cachedClasses字段中保存的扩展类，不包括自适应类和包装类。
+                saveInExtensionClass(extensionClasses, clazz, n);
+            }
+        }
+    }
+}
+```
+
+ 如果在当前的SPI接口下，我们没有手动编码实现自适应类，则由Dubbo通过字节码技术帮我们自动生成自适应类，具体逻辑在createAdaptiveExtensionClass方法内实现。
+
+ExtensionLoader#createAdaptiveExtensionClass
+
+``` java
+private Class<?> createAdaptiveExtensionClass() {
+    	// dubbo中很好的遵循了面向对象原则以及单一职责原则，将创建动态的自适应的逻辑都封装在了AdaptiveClassCodeGenerator的generate方法中。generate方法返回自动生成的自适应类代码。
+    	// generate方法的代码就不分析了，感兴趣的好兄弟们可以自己去看看（我太懒了，呜呜呜~）
+        String code = new AdaptiveClassCodeGenerator(type, cachedDefaultName).generate();
+        ClassLoader classLoader = findClassLoader();
+    	// 通过SPI机制获取Compile接口的手动编写的自适应类AdaptiveCompiler，AdaptiveCompiler判断用户有无指定java代码编译器，如果没有，则使用默认的javassist来编译dubbo动态生成的自适应类的源码。
+        org.apache.dubbo.common.compiler.Compiler compiler = ExtensionLoader.getExtensionLoader(org.apache.dubbo.common.compiler.Compiler.class).getAdaptiveExtension();
+    	// 将源码编译成class，并返回。
+        return compiler.compile(code, classLoader);
+    }
+```
+
+# 4.总结
+
+通过分析Dubbo SPI机制的源码，除了对Dubbo SPI机制的细节更加的熟悉，同时也学习到了很多对编码有用的思想以及编码手段：
+
+1. 使用SPI + 微内核的方式，可以构建易于扩展的应用。
+2. 加载资源的时候，可以使用 懒加载 & 缓存 的方式。
+3. 多线程的情况下创建一个对象，可以通过 "double-check & volatile关键字"来保证线程安全。
+4. 多线程的情况下创建一个对象，可以通过给被创建对象包装一层Holder对象，由Holder对象来作为对象锁，来保证线程安全。
+5. 多考虑"约定大于配置"原则，对于每个配置点，都给出一个默认的配置，方便第三方的使用，Springboot的Auto-configuration就很好的秉持了"约定大于配置的原则"，所以才能做到开箱即用。
+6. 编码的时候牢记"面向接口编码"的原则，明确划分类的职责，保证类职责分明，高内聚低耦合，这样的代码才好维护和扩展。
+7. 使用”模板方法模式“、”命令模式“等设计方式给代码逻辑中预留”钩子“，来达到易于扩展的目的。
 
 
 

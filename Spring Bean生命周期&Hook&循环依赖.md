@@ -16,4 +16,12 @@ javax.annotation.Nonnull
 
 ##### @Primary
 
-自动注入接口A是，A存在存在多个实现类的实例，则被@Primary注解的实现类的优先级最高
+自动注入接口A是，A存在多个实现类，则被@Primary注解的实现类的优先级最高
+
+##### 内嵌Tomcat是如何启动的
+
+##### 各种类型的BeanDefinition的区别
+
+RootBeanDefinition ChildBeanDefinition ParentBeanDefinition
+
+##### FactoryBean

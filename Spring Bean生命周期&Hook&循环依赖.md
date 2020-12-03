@@ -25,3 +25,9 @@ javax.annotation.Nonnull
 RootBeanDefinition ChildBeanDefinition ParentBeanDefinition
 
 ##### FactoryBean
+
+
+
+##### 启动过程中的包扫描
+
+springboot, 如果没有配置scanner要扫描的包路径，默认是扫描springboot启动类所在的包，这部分代码由

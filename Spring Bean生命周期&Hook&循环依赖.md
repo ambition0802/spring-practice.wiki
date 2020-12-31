@@ -164,3 +164,7 @@ spring的aop还有@Transactional的实现原理，其实都是在原本的目标
 所以我们需要有一个Map，来保存已经实例化完且未初始化也未动态代理过的对象。当存在循环依赖的时候，就从这个Map中将对象拿出来，也尝试动态代理一下，再将对象返回。这个Map就是我们的第三级缓存。
 
 提一嘴 org.springframework.aop.framework.autoproxy.AbstractAutoProxyCreator#earlyProxyReferences记录了从第三级缓存中去除提前被aop动态包装了的循环依赖，防止同一个对象进行重复的动态代理。
+
+
+
+# ⭐BEAN生命周期中的hook以及顺序定义在BeanFactory接口上
